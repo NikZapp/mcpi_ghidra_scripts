@@ -255,7 +255,9 @@ def preprocess_def_file(filepath, extended=False):
             m = re.match(r"extends\s+(\w+);", line.strip())
             if m:
                 parent_name = m.group(1)
-                parent_path = def_files_lookup.get(parent_name)
+                parent_path = os.path.join(os.path.dirname(filepath), parent_name + '.def')
+                if not os.path.exists(parent_path):
+                    parent_path = def_files_lookup.get(parent_name)
                 if parent_path and os.path.exists(parent_path):
                     # Recursively read parent file
                     parent_lines = preprocess_def_file(parent_path, extended=True)
