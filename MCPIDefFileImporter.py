@@ -18,6 +18,11 @@ from ghidra.app.cmd.function import ApplyFunctionSignatureCmd, FunctionRenameOpt
 import os
 import re
 
+# enable to get more debug messages
+# this will fill your output buffer!
+debug_enabled = False
+
+
 # Global stuff
 dataTypeManager = currentProgram.getDataTypeManager()
 functionManager = currentProgram.getFunctionManager()
@@ -25,6 +30,8 @@ symbolTable     = currentProgram.getSymbolTable()
 
 dtms = state.tool.getService(DataTypeManagerService)
 functionParser = FunctionSignatureParser(dataTypeManager, dtms)
+
+def_files_lookup = {}
 
 try:
     file_path = askDirectory("Select source folder", "Open").absolutePath
@@ -111,7 +118,6 @@ def print_success(text):
         print("I: " + str(text))
 
 
-debug_enabled = False
 def print_debug(text):
     if debug_enabled:
         print(str(text))
@@ -249,8 +255,8 @@ def preprocess_def_file(filepath, extended=False):
             m = re.match(r"extends\s+(\w+);", line.strip())
             if m:
                 parent_name = m.group(1)
-                parent_path = os.path.join(os.path.dirname(filepath), parent_name + '.def')
-                if os.path.exists(parent_path):
+                parent_path = def_files_lookup.get(parent_name)
+                if parent_path and os.path.exists(parent_path):
                     # Recursively read parent file
                     parent_lines = preprocess_def_file(parent_path, extended=True)
                     post_lines.append("// Extend: %s\n" % parent_name)
@@ -318,6 +324,7 @@ for root, dirs, files in walk:
         if filename.endswith('.def'):
             fullpath = os.path.join(root, filename)
             file_name = os.path.splitext(os.path.basename(fullpath))[0]
+            def_files_lookup[file_name] = os.path.join(root, filename)
             
             struct_name = file_name
             class_struct = get_or_create_struct(struct_name)
